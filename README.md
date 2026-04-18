@@ -12,7 +12,7 @@
 ### 使用方法
 
 ```bash
-python deepseek_share_to_md.py https://chat.deepseek.com/share/xxxxxx
+python deepseek_share_to_md.py https://chat.deepseek.com/share/<share-id>
 ```
 
 默认情况下,脚本会将内容保存到 `docs/deepseek-share-<share-id>.md`,并打印保存路径。
@@ -20,11 +20,11 @@ python deepseek_share_to_md.py https://chat.deepseek.com/share/xxxxxx
 你也可以指定自定义输出路径:
 
 ```bash
-python deepseek_share_to_md.py xxxxxx -o docs/my-share.md
+python deepseek_share_to_md.py <share-id> -o docs/my-share.md
 ```
 
 如果你的环境中 `HTTP_PROXY` 或 `HTTPS_PROXY` 设置不可用,可以忽略代理:
 
 ```bash
-python deepseek_share_to_md.py https://chat.deepseek.com/share/xxxxxx --no-proxy
+python deepseek_share_to_md.py https://chat.deepseek.com/share/<share-id> --no-proxy
 ```
