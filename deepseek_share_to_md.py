@@ -14,6 +14,9 @@ from urllib import error, parse, request
 
 DEFAULT_DOC_TITLE = "DeepSeek 对话整理"
 GENERIC_REMOTE_TITLES = {"Shared Conversation", "来自分享的对话", "DeepSeek"}
+MODEL_TYPE_LABELS = {
+    "default": "flash",
+}
 SHARE_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 SHARE_PATH_RE = re.compile(r"/share/([A-Za-z0-9_-]+)")
 
@@ -98,13 +101,27 @@ def fetch_share_payload(
 
 
 def collect_fragment_content(message: dict, allowed_types: Iterable[str]) -> str:
-    """Join visible content from selected fragment types."""
+    """Join visible content from selected fragment types or newer content fields."""
     allowed = set(allowed_types)
     fragments = message.get("fragments") or []
     content_parts = []
+    body_found = False
     for fragment in fragments:
         if fragment.get("type") in allowed:
             content = str(fragment.get("content", "")).strip()
+            if content:
+                content_parts.append(content)
+                if fragment.get("type") in {"REQUEST", "RESPONSE"}:
+                    body_found = True
+
+    if not body_found and ("REQUEST" in allowed or "RESPONSE" in allowed):
+        content = str(message.get("content", "")).strip()
+        if content:
+            content_parts.append(content)
+
+    if "TIP" in allowed:
+        for tip in message.get("tips") or []:
+            content = str(tip.get("content", "")).strip()
             if content:
                 content_parts.append(content)
     return "\n\n".join(content_parts).strip()
@@ -114,6 +131,11 @@ def resolve_doc_title(remote_title: str | None) -> str:
     if remote_title and remote_title.strip() and remote_title.strip() not in GENERIC_REMOTE_TITLES:
         return remote_title.strip()
     return DEFAULT_DOC_TITLE
+
+
+def resolve_model_type(remote_model_type: str | None) -> str:
+    model_type = str(remote_model_type or "").strip()
+    return MODEL_TYPE_LABELS.get(model_type, model_type)
 
 
 def render_markdown(
@@ -128,7 +150,7 @@ def render_markdown(
         extracted_on = date.today().isoformat()
 
     doc_title = resolve_doc_title(biz_data.get("title"))
-    model_type = str(biz_data.get("model_type", "")).strip()
+    model_type = resolve_model_type(biz_data.get("model_type"))
 
     parts: list[str] = [f"# {doc_title}", ""]
     parts.append(f"- 来源链接：{share_url}")
